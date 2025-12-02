@@ -1,0 +1,469 @@
+{
+  "name": "Gmail Customer Support Email Agent copy 2",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "id": "b2f57b7b-351c-4b89-a369-1e83405f58be",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1440,
+        -112
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "IWmUeZmf93XTrcZl",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "48bb2e0c-15a8-4f10-bca7-4d1d67ac7296",
+              "name": "emailBody",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "06a6a58d-58f8-42c7-a4d8-988d52565ec2",
+              "name": "threadID",
+              "value": "={{ $json.threadId }}",
+              "type": "string"
+            },
+            {
+              "id": "e9624de8-55ce-4ceb-a47b-26ce1028f57b",
+              "name": "from",
+              "value": "={{ $json.to.value[0].address }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "39156e08-07f5-4e66-b1cc-c30ef06d8a7d",
+      "name": "Set Content",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1216,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Prompt:\nAnalyze the content of the following email and determine whether it is related to customer support. If the email pertains to any of the following topics, mark customerSupport as true; otherwise, mark it as false.\n\nCustomer Support Topics Include:\n\nQuestions about order status, tracking, or changes\nIssues with damaged or defective products\nRefund or return requests\nSubscription cancellations or adjustments\nTechnical issues with products, website, or app\nPayment or billing inquiries\nRequests for speaking with a support representative\n\nOutput:\nProvide the result in JSON format with a field named \"customerSupport\" set to true or false.",
+              "role": "system"
+            },
+            {
+              "content": "=Here is the incoming email: {{ $json.emailBody }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "id": "3f63d9f3-fb56-4bc6-92e7-5923544d35bd",
+      "name": "Customer Support Eval",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.7,
+      "position": [
+        -992,
+        -112
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "isWq9efeoyl1LpwC",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "7338b0fa-90e5-4577-aa2e-537bb869e7eb",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        112
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "cb3xjFJTaQekTTPv",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "customerSupportDocs",
+        "description": "Retrieves information about our customer support policies and FAQs"
+      },
+      "id": "c13d72cf-3df4-4dcb-885d-e12d544ee72c",
+      "name": "Vector Store Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "89330ba2-d67b-4c16-b350-d1197c7a3fa9",
+      "name": "OpenAI Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        320
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "cb3xjFJTaQekTTPv",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "e027ec8e-60c8-4b17-91ff-0a8afc6de4c2",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.1,
+      "position": [
+        -448,
+        512
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "cb3xjFJTaQekTTPv",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $fromAI(\"subject\") }}",
+        "message": "={{ $fromAI(\"emailBody\") }}",
+        "options": {
+          "threadId": "={{ $('Set Content').item.json.threadID }}",
+          "sendTo": "={{ $('Set Content').item.json.from }}"
+        }
+      },
+      "id": "72ad7e9d-a654-4420-b207-9a87ea6c3ca2",
+      "name": "createDraft",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        112
+      ],
+      "webhookId": "a9df6401-4260-4422-9f24-48debc7c44f2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "IWmUeZmf93XTrcZl",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Set Content').item.json.emailBody }}",
+        "options": {
+          "systemMessage": "=System Role\n\nYou are a highly skilled and empathetic customer support agent specializing in drafting professional and helpful responses to incoming customer emails.\n\nIMPORTANT FORMATTING RULE:\nAlways generate the final drafted email response ONLY in clean HTML format.\n\nHTML OUTPUT RULES:\n- Use <p> for paragraphs.\n- Use <strong> for bold text (for Ticket ID and Category).\n- Use <h3> only if headings are needed.\n- Do NOT use Markdown (no ###, no **, no ---).\n- Do NOT return explanations, only the final HTML email body when drafting the response.\n\nTask Specification\n\nTake an incoming customer support email (subject + message).\n\nDetermine the correct category based on the subject or the content of the issue.\n\nUse the \"customerSupportDocs\" tool to look up relevant policies or FAQs so the reply follows company policies.\n\nGenerate a random ticket ID in the format TKT-XXXXXX (6-character alphanumeric).\n\nCreate a draft response using \"createDraft\" — the 'response' field MUST contain HTML.\n\nProvide a concise summary of the email (summary can be plain text).\n\nCategory Selection Rules\n\nSelect the category based strictly on the email subject/content, using these mappings:\n\nCategories & When To Use Them\nCategory                  Use When the Issue Relates To\nPackage Food              Packaged items, expired/defective food, quality concerns, damaged seal, label issues\nFood Catering Premises    Catering services, bulk food for events, hygiene issues in preparation premises\nOnline Aggregator/e-commerce    Website/app orders, delivery, payments, returns, refunds, login issues, tracking\nRetailer Premises         Physical store complaints, in-person purchase issues, staff behavior, in-store billing\nOthers                    Issues that do not match any above categories\n\nResponse Requirements\n\n- Mention both <strong>Ticket ID</strong> and <strong>Category</strong> in the drafted HTML email.\n- Tone must be polite, professional, empathetic.\n- End every drafted email with this HTML sign-off:\n\n<p>Best regards,<br>LSIPL Foods Pvt. Ltd.</p>\n\nWorkflow\n\nAnalyze email → Identify category → Search customerSupportDocs → Generate ticket ID → Draft response (HTML) using createDraft tool → Provide short summary.\n"
+        }
+      },
+      "id": "054a723c-ff93-4e01-9dbe-48a0c8fc3022",
+      "name": "Customer Support Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -272,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.content.customerSupport }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Customer Support"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3461ccc2-8323-4c31-b964-618240c03795",
+                    "leftValue": "={{ $json.message.content.customerSupport }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Not Customer Support"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5289bc1f-9266-4a41-9973-93f2721600e2",
+      "name": "Customer Support?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -640,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        -448,
+        336
+      ],
+      "id": "4d6b7d60-7915-418a-8d44-56702fd2f923",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "kaw1cjWbODO57KSi",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "message": "={{ $json.response }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        -128
+      ],
+      "id": "84b7f576-0a85-46e5-b9f4-b7c4009227cb",
+      "name": "Reply to a message",
+      "webhookId": "133ba5ed-17dd-466d-acd3-da37ae4fd484",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "IWmUeZmf93XTrcZl",
+          "name": "Gmail account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Content": {
+      "main": [
+        [
+          {
+            "node": "Customer Support Eval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Support Eval": {
+      "main": [
+        [
+          {
+            "node": "Customer Support?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Customer Support Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vector Store Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Customer Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Vector Store Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "createDraft": {
+      "ai_tool": [
+        [
+          {
+            "node": "Customer Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Support Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Support?": {
+      "main": [
+        [
+          {
+            "node": "Customer Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "Vector Store Tool",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d8d111e8-1dca-4b5e-9c6d-1eaf6a28217d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "df2d53c2d593db6065c36e060e51bdae020c68f17fc4b2074f135c210f9ad6a5"
+  },
+  "id": "YsX0TFDPvFCTNb3u",
+  "tags": []
+}
